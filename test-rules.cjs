@@ -1,0 +1,5 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync('app.js','utf8').split('function render(r)')[0];
+const ctx=vm.createContext({});vm.runInContext(fs.readFileSync('rules.js','utf8')+'\n'+code+'\nthis.inspectCode=inspect;',ctx);
+const cases=[['Java','class A { int f(int n) {\n int unused = 3;\n return n * 1;\n}}',['Posible variable sin uso','Multiplicación por uno']],['Python','def f(n):\n    sobrante = 12\n    return n / 0',['Posible variable sin uso','División literal entre cero']],['JavaScript','function show(x) {\n document.body.innerHTML = x;\n debugger;\n}',['Inserción HTML potencialmente insegura','Punto de depuración']],['Java','class A { int sumar(int a,int b) { return a+b; }}',[]],['Python','# x / 0\nprint("n * 1")',[]],['C','void f(){\n gets(buf);\n}',['Operación C potencialmente insegura']]];
+for(const [lang,src,expected] of cases){const result=ctx.inspectCode(src,lang,'');assert.deepEqual(Array.from(result.findings,f=>f.title).sort(),expected.sort());console.log('OK',lang,expected.join(', ')||'sin hallazgos');}
